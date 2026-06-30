@@ -35,7 +35,7 @@ def seed_database():
     conn = get_db_connection()
     cursor = conn.cursor()
 
-    # Create table if not exists (in case init.sql didn't run or to be safe)
+    # Create table if not exists
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS texts (
             id SERIAL PRIMARY KEY,
@@ -44,18 +44,11 @@ def seed_database():
         );
     """)
 
-    # Check if table already has data
-    cursor.execute("SELECT COUNT(*) FROM texts;")
-    count = cursor.fetchone()[0]
-    if count > 0:
-        print("Database is already seeded. Skipping seeding.")
-        cursor.close()
-        conn.close()
-        return
+    # Clear existing data so we always get a fresh seed with the new texts
+    cursor.execute("TRUNCATE TABLE texts RESTART IDENTITY CASCADE;")
 
     # Sample song: O Tannenbaum (Oh Christmas Tree)
-    # Structured sentence and word-level IDs
-    content_data = [
+    tannenbaum_content = [
         {
             "sentence_id": 1,
             "de": [
@@ -130,12 +123,86 @@ def seed_database():
         }
     ]
 
+    # Sample poem: Der Tiger (The Tyger) by William Blake
+    tiger_content = [
+        {
+            "sentence_id": 1,
+            "de": [
+                {"id": "tiger_s1_w1", "text": "Tiger,"},
+                {"id": "tiger_s1_w2", "text": "Tiger,"},
+                {"id": "tiger_s1_w3", "text": "flammend"},
+                {"id": "tiger_s1_w4", "text": "hell,"}
+            ],
+            "en": [
+                {"id": "tiger_s1_w1", "text": "Tyger,"},
+                {"id": "tiger_s1_w2", "text": "Tyger,"},
+                {"id": "tiger_s1_w3", "text": "burning"},
+                {"id": "tiger_s1_w4", "text": "bright,"}
+            ]
+        },
+        {
+            "sentence_id": 2,
+            "de": [
+                {"id": "tiger_s2_w1", "text": "In"},
+                {"id": "tiger_s2_w2", "text": "den"},
+                {"id": "tiger_s2_w3", "text": "Wäldern"},
+                {"id": "tiger_s2_w4", "text": "der"},
+                {"id": "tiger_s2_w5", "text": "Nacht,"}
+            ],
+            "en": [
+                {"id": "tiger_s2_w1", "text": "In"},
+                {"id": "tiger_s2_w2", "text": "the"},
+                {"id": "tiger_s2_w3", "text": "forests"},
+                {"id": "tiger_s2_w4", "text": "of the"},
+                {"id": "tiger_s2_w5", "text": "night,"}
+            ]
+        },
+        {
+            "sentence_id": 3,
+            "de": [
+                {"id": "tiger_s3_w1", "text": "Welch"},
+                {"id": "tiger_s3_w2", "text": "unsterblich'"},
+                {"id": "tiger_s3_w3", "text": "Aug'"},
+                {"id": "tiger_s3_w4", "text": "oder"},
+                {"id": "tiger_s3_w5", "text": "Hand"}
+            ],
+            "en": [
+                {"id": "tiger_s3_w1", "text": "What"},
+                {"id": "tiger_s3_w2", "text": "immortal"},
+                {"id": "tiger_s3_w5", "text": "hand"},
+                {"id": "tiger_s3_w4", "text": "or"},
+                {"id": "tiger_s3_w3", "text": "eye"}
+            ]
+        },
+        {
+            "sentence_id": 4,
+            "de": [
+                {"id": "tiger_s4_w1", "text": "kann"},
+                {"id": "tiger_s4_w2", "text": "deine"},
+                {"id": "tiger_s4_w3", "text": "furchtbare"},
+                {"id": "tiger_s4_w4", "text": "Symmetrie"},
+                {"id": "tiger_s4_w5", "text": "bauen?"}
+            ],
+            "en": [
+                {"id": "tiger_s4_w1", "text": "Could"},
+                {"id": "tiger_s4_w5", "text": "frame"},
+                {"id": "tiger_s4_w2", "text": "thy"},
+                {"id": "tiger_s4_w3", "text": "fearful"},
+                {"id": "tiger_s4_w4", "text": "symmetry?"}
+            ]
+        }
+    ]
+
     cursor.execute(
         "INSERT INTO texts (title, content) VALUES (%s, %s);",
-        ("O Tannenbaum", json.dumps(content_data))
+        ("Der Tiger (The Tyger) - William Blake", json.dumps(tiger_content))
+    )
+    cursor.execute(
+        "INSERT INTO texts (title, content) VALUES (%s, %s);",
+        ("O Tannenbaum", json.dumps(tannenbaum_content))
     )
     conn.commit()
-    print("Database successfully seeded with 'O Tannenbaum'!")
+    print("Database successfully seeded!")
     
     cursor.close()
     conn.close()

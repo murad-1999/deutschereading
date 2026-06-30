@@ -1,6 +1,8 @@
 import logging
 from fastapi import FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
+from typing import List, Dict, Any
 from app.config import settings
 from app.database import get_db_connection, init_db_pool
 
@@ -16,9 +18,13 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
     allow_credentials=True,
-    allow_methods=["GET"],  # Restrict to GET as required for this MVP
+    allow_methods=["GET", "POST"],  # Allow GET and POST methods
     allow_headers=["*"],
 )
+
+class TextCreate(BaseModel):
+    title: str
+    content: List[Dict[str, Any]]
 
 @app.on_event("startup")
 def startup_event():
@@ -39,6 +45,26 @@ def get_all_texts():
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="An error occurred while fetching the texts list."
+        )
+
+@app.post("/api/texts", status_code=status.HTTP_201_CREATED)
+def create_text(text: TextCreate):
+    try:
+        with get_db_connection() as conn:
+            with conn.cursor() as cur:
+                import json
+                cur.execute(
+                    "INSERT INTO texts (title, content) VALUES (%s, %s) RETURNING id;",
+                    (text.title, json.dumps(text.content))
+                )
+                new_id = cur.fetchone()[0]
+                conn.commit()
+                return {"id": new_id, "title": text.title}
+    except Exception as e:
+        logger.error(f"Error creating text: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="An error occurred while saving the text."
         )
 
 @app.get("/api/texts/{text_id}")
